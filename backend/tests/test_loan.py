@@ -276,3 +276,118 @@ def test_approve_overlapping_loan(
     assert approve_second.json()["detail"] == (
         "Das Gerät ist im gewünschten Zeitraum bereits verliehen."
     )
+
+def test_cannot_approve_loan_when_device_unavailable(
+    client, user_factory, admin_token, device_factory
+):
+    token = user_factory("user_locked", "locked@example.com")
+    device_id = device_factory("TEST-LOCKED")
+
+    loan_response = client.post(
+        "/loans/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "device_id": device_id,
+            "start_date": "2027-03-01",
+            "end_date": "2027-03-05"
+        }
+    )
+    assert loan_response.status_code == 201
+    loan_id = loan_response.json()["id"]
+
+    update_response = client.put(
+        f"/devices/{device_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "unavailable"}
+    )
+    assert update_response.status_code == 200
+
+    approval_response = client.patch(
+        f"/loans/{loan_id}/status",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "approved"}
+    )
+    assert approval_response.status_code == 400
+    assert approval_response.json()["detail"] == (
+        "Das Gerät ist technisch nicht verfügbar und kann nicht genehmigt werden."
+    )
+
+def test_rejected_loan_cannot_be_marked_as_returned(
+    client, user_factory, admin_token, device_factory
+):
+    token = user_factory("user_rejected", "rejected@example.com")
+    device_id = device_factory("TEST-REJECTED")
+
+    loan_response = client.post(
+        "/loans/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "device_id": device_id,
+            "start_date": "2027-03-10",
+            "end_date": "2027-03-15"
+        }
+    )
+    assert loan_response.status_code == 201
+    loan_id = loan_response.json()["id"]
+
+    reject_response = client.patch(
+        f"/loans/{loan_id}/status",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "rejected"}
+    )
+    assert reject_response.status_code == 200
+    assert reject_response.json()["status"] == "rejected"
+
+    return_response = client.patch(
+        f"/loans/{loan_id}/status",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "returned"}
+    )
+    assert return_response.status_code == 400
+    assert return_response.json()["detail"] == (
+        "Dieser Statuswechsel ist nicht erlaubt."
+    )
+
+def test_create_loan_rejected_when_period_already_booked(
+    client, user_factory, admin_token, device_factory
+):
+    user1_token = user_factory(
+        "user_booked", "booked@example.com"
+    )
+    user2_token = user_factory(
+        "user_new", "new@example.com"
+    )
+
+    device_id = device_factory("TEST-BOOKED")
+    first_loan = client.post(
+        "/loans/",
+        headers={"Authorization": f"Bearer {user1_token}"},
+        json={
+            "device_id": device_id,
+            "start_date": "2027-04-01",
+            "end_date": "2027-04-05"
+        }
+    )
+    assert first_loan.status_code == 201
+
+    loan_id = first_loan.json()["id"]
+    approval_response = client.patch(
+        f"/loans/{loan_id}/status",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "approved"}
+    )
+    assert approval_response.status_code == 200
+
+    second_loan = client.post(
+        "/loans/",
+        headers={"Authorization": f"Bearer {user2_token}"},
+        json={
+            "device_id": device_id,
+            "start_date": "2027-04-03",
+            "end_date": "2027-04-07"
+        }
+    )
+    assert second_loan.status_code == 400
+    assert second_loan.json()["detail"] == (
+        "Das Gerät ist im gewünschten Zeitraum bereits verliehen."
+    )

@@ -58,16 +58,15 @@ def change_loan_status(
             loan_id,
             status_data.status
         )
-
-        if not loan:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Die Ausleihe wurde nicht gefunden."
-            )
-
-        return loan
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(error)
         )
+
+    if not loan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Die Ausleihe wurde nicht gefunden."
+        )
+    return loan

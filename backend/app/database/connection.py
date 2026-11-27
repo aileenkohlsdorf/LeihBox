@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    SQL_ECHO: bool = False
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
@@ -19,6 +20,6 @@ settings = Settings()
 
 engine = create_engine(
     settings.DATABASE_URL,
-    echo=True,
+    echo=settings.SQL_ECHO,
     pool_pre_ping=True
 )
