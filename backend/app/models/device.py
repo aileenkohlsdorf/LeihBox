@@ -6,6 +6,7 @@ class Device(SQLModel, table=True):
     name: str
     description: Optional[str] = None
     inventory_number: str = Field(unique=True, index=True)
+    icon: str = Field(default="laptop")
     status: str = Field(default="available")
 
     loans: List["Loan"] = Relationship(back_populates="device")

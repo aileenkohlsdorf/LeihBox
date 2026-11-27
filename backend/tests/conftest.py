@@ -1,3 +1,9 @@
+import os
+
+# Tests run without a .env file: in-memory SQLite and a test key.
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault("JWT_SECRET_KEY", "test-schluessel-nur-fuer-pytest-0123456789abcdef")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import SQLModel, Session, create_engine, select

@@ -22,6 +22,7 @@ def prepare_device_response(session: Session, device: Device):
         "name": device.name,
         "description": device.description,
         "inventory_number": device.inventory_number,
+        "icon": device.icon,
         "status": device.status,
         "availability": get_device_availability(session, device)
     }

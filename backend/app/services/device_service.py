@@ -18,6 +18,7 @@ def create_device(session: Session, device_data: DeviceCreate) -> Device:
         name=device_data.name,
         description=device_data.description,
         inventory_number=device_data.inventory_number,
+        icon=device_data.icon,
         status="available"
     )
 

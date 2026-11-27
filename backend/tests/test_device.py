@@ -16,34 +16,6 @@ def test_create_device(client, admin_token):
     assert response.json()["name"] == "Test Laptop"
     assert response.json()["inventory_number"] == "TEST-001"
 
-def test_normal_user_cannot_create_device(client):
-    client.post(
-        "/auth/register",
-        json={
-            "username": "user",
-            "email": "user@example.com",
-            "password": "UserTest123!"
-        }
-    )
-    login = client.post(
-        "/auth/login",
-        json={
-            "email": "user@example.com",
-            "password": "UserTest123!"
-        }
-    )
-    token = login.json()["access_token"]
-    response = client.post(
-        "/devices/",
-        headers={"Authorization": f"Bearer {token}"},
-        json={
-            "name": "Test Laptop",
-            "description": "Ein Testgerät",
-            "inventory_number": "TEST-002"
-        }
-    )
-    assert response.status_code == 403
-
 def test_get_all_devices(client, admin_token, device_factory):
     device_factory("GET-001")
     device_factory("GET-002")

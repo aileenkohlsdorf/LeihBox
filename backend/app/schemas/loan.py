@@ -10,7 +10,7 @@ class LoanCreate(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self):
         if self.end_date < self.start_date:
-            raise ValueError("Das Enddatum muss vor dem Startdatum liegen.")
+            raise ValueError("Das Enddatum darf nicht vor dem Startdatum liegen.")
         return self
 
 class LoanRead(BaseModel):
@@ -20,6 +20,7 @@ class LoanRead(BaseModel):
     start_date: date
     end_date: date
     status: str
+    username: str
 
 class LoanStatusUpdate(BaseModel):
     status: str
