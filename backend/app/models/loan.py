@@ -11,4 +11,4 @@ class Loan(SQLModel, table=True):
     status: str = Field(default="pending")
 
     user: Optional["User"] = Relationship(back_populates="loans")
-    device: Optional["Device"] = Relationship(back_populates="device")
+    device: Optional["Device"] = Relationship(back_populates="loans")
