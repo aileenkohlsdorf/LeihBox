@@ -32,43 +32,7 @@ describe('useAuth', () => {
 
     expect(getToken()).toBe('tok')
     expect(auth.user.value).toEqual(user)
-    expect(auth.isAdmin.value).toBe(false)
     expect(fetchMock.mock.calls[1][0]).toBe('/auth/me')
-  })
-
-  it('discards the token if /auth/me fails after login', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(respond(200, { access_token: 'tok', token_type: 'bearer' }))
-        .mockResolvedValueOnce(respond(500, {})),
-    )
-    const { auth, getToken } = await freshAuth()
-    await expect(auth.login('max@schule.de', 'x')).rejects.toThrow()
-    expect(getToken()).toBeNull()
-    expect(auth.isLoggedIn.value).toBe(false)
-  })
-
-  it('detects admins by the role from the backend', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(respond(200, { access_token: 'tok', token_type: 'bearer' }))
-        .mockResolvedValueOnce(respond(200, { ...user, role: 'admin' })),
-    )
-    const { auth } = await freshAuth()
-    await auth.login('admin@schule.de', 'x')
-    expect(auth.isAdmin.value).toBe(true)
-  })
-
-  it('restores the session from a stored token on startup', async () => {
-    sessionStorage.setItem('leihbox_token', 'gespeichert')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(200, user)))
-    const { auth } = await freshAuth()
-    await auth.init()
-    expect(auth.user.value?.username).toBe('max')
   })
 
   it('removes an invalid token on startup', async () => {

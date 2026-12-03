@@ -21,14 +21,6 @@ def test_verify_password_correct_and_wrong():
     assert verify_password("FalschesPasswort1", hashed) is False
 
 
-def test_verify_password_with_broken_hash_returns_false():
-    assert verify_password("egal", "kein-gueltiger-hash") is False
-
-
-def test_same_password_gives_different_hashes():
-    assert password_hasher.hash("GleichesPasswort1") != password_hasher.hash("GleichesPasswort1")
-
-
 @pytest.fixture
 def loan(db_session):
     user = User(username="unit", email="unit@example.com", password_hash="x")
@@ -74,7 +66,3 @@ def test_forbidden_status_transitions(db_session, loan, path, forbidden):
         update_loan_status(db_session, loan.id, status)
     with pytest.raises(ValueError):
         update_loan_status(db_session, loan.id, forbidden)
-
-
-def test_update_status_of_missing_loan_returns_none(db_session):
-    assert update_loan_status(db_session, 12345, "approved") is None

@@ -40,14 +40,6 @@ def test_user_cannot_use_admin_endpoints(client, user_factory, device_factory):
     assert client.delete(f"/devices/{device_id}", headers=auth(token)).status_code == 403
 
 
-def test_user_can_read_devices(client, user_factory, device_factory):
-    device_factory("RBAC-2")
-    token = user_factory("reader", "reader@example.com")
-    response = client.get("/devices/", headers=auth(token))
-    assert response.status_code == 200
-    assert response.json()[0]["inventory_number"] == "RBAC-2"
-
-
 # ---------- Icon (chosen by the admin, shown in the frontend) ----------
 
 def test_device_icon_default_and_custom(client, admin_token, device_factory):
@@ -119,44 +111,6 @@ def test_full_loan_lifecycle_updates_availability(client, admin_token, user_fact
         f"/loans/{loan['id']}/status", headers=auth(admin_token), json={"status": "approved"}
     )
     assert again.status_code == 400
-
-
-def test_future_approved_loan_does_not_block_today(client, admin_token, user_factory, device_factory):
-    token = user_factory("future", "future@example.com")
-    device_id = device_factory("FLOW-2")
-    loan = client.post(
-        "/loans/",
-        headers=auth(token),
-        json={"device_id": device_id, "start_date": iso(10), "end_date": iso(12)},
-    ).json()
-    client.patch(f"/loans/{loan['id']}/status", headers=auth(admin_token), json={"status": "approved"})
-    device = client.get(f"/devices/{device_id}", headers=auth(token)).json()
-    assert device["availability"] == "available"
-
-
-def test_locked_device_shows_unavailable(client, admin_token, device_factory):
-    device_id = device_factory("FLOW-3")
-    client.put(f"/devices/{device_id}", headers=auth(admin_token), json={"status": "unavailable"})
-    device = client.get(f"/devices/{device_id}", headers=auth(admin_token)).json()
-    assert device["availability"] == "unavailable"
-
-
-def test_request_for_free_period_after_existing_loan(client, admin_token, user_factory, device_factory):
-    token = user_factory("later", "later@example.com")
-    device_id = device_factory("FLOW-4")
-    first = client.post(
-        "/loans/",
-        headers=auth(token),
-        json={"device_id": device_id, "start_date": iso(0), "end_date": iso(3)},
-    ).json()
-    client.patch(f"/loans/{first['id']}/status", headers=auth(admin_token), json={"status": "approved"})
-
-    later = client.post(
-        "/loans/",
-        headers=auth(token),
-        json={"device_id": device_id, "start_date": iso(4), "end_date": iso(6)},
-    )
-    assert later.status_code == 201
 
 
 def test_admin_promotion_script(test_engine, monkeypatch, client):

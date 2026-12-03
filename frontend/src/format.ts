@@ -1,7 +1,7 @@
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 /** Local date as "2026-11-27" (not toISOString, which is UTC and can be off by one day). */
-export function toIso(d: Date): string {
+function toIso(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }

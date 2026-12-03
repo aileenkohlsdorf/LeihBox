@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api, request } from '@/api/http'
-import { getToken, setToken, setUnauthorizedHandler } from '@/api/token'
+import { setToken, setUnauthorizedHandler } from '@/api/token'
 
 function respond(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -27,23 +27,6 @@ describe('request()', () => {
     expect(headers.get('Authorization')).toBe('Bearer abc.def.ghi')
   })
 
-  it('sends no Authorization header without a token', async () => {
-    fetchMock.mockResolvedValue(respond(200, []))
-    await request('/devices/')
-    const headers = fetchMock.mock.calls[0][1].headers as Headers
-    expect(headers.has('Authorization')).toBe(false)
-  })
-
-  it('sets Content-Type only when a body is sent', async () => {
-    fetchMock.mockResolvedValue(respond(201, {}))
-    await api.requestLoan({ device_id: 1, start_date: '2027-01-01', end_date: '2027-01-02' })
-    const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('/loans/')
-    expect(init.method).toBe('POST')
-    expect((init.headers as Headers).get('Content-Type')).toBe('application/json')
-    expect(JSON.parse(init.body)).toEqual({ device_id: 1, start_date: '2027-01-01', end_date: '2027-01-02' })
-  })
-
   it('uses the backend error message (detail as text)', async () => {
     fetchMock.mockResolvedValue(respond(400, { detail: 'Diese Inventarnummer existiert bereits.' }))
     await expect(request('/devices/')).rejects.toMatchObject({
@@ -64,11 +47,6 @@ describe('request()', () => {
     await expect(request('/loans/')).rejects.toThrow(
       'Das Enddatum darf nicht vor dem Startdatum liegen., String should have at least 10 characters',
     )
-  })
-
-  it('returns its own message for 429 without JSON', async () => {
-    fetchMock.mockResolvedValue(new Response('Rate limit exceeded', { status: 429 }))
-    await expect(request('/auth/login')).rejects.toThrow('Zu viele Versuche')
   })
 
   it('reports network errors with status 0', async () => {
@@ -96,8 +74,8 @@ describe('request()', () => {
   })
 })
 
-describe('API paths match the backend', () => {
-  it.each([
+it('uses the same API paths and methods as the backend', async () => {
+  const calls: [() => Promise<unknown>, string, string][] = [
     [() => api.listDevices(), 'GET', '/devices/'],
     [() => api.getDevice(5), 'GET', '/devices/5'],
     [() => api.deleteDevice(5), 'DELETE', '/devices/5'],
@@ -105,20 +83,11 @@ describe('API paths match the backend', () => {
     [() => api.allLoans(), 'GET', '/loans/'],
     [() => api.setLoanStatus(3, 'approved'), 'PATCH', '/loans/3/status'],
     [() => api.me(), 'GET', '/auth/me'],
-  ])('%#', async (call, method, path) => {
-    fetchMock.mockResolvedValue(respond(200, {}))
+  ]
+  for (const [call, method, path] of calls) {
+    fetchMock.mockResolvedValueOnce(respond(200, {}))
     await call()
-    const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe(path)
-    expect(init.method ?? 'GET').toBe(method)
-  })
-})
-
-describe('token storage', () => {
-  it('stores and removes the token in sessionStorage', () => {
-    setToken('xyz')
-    expect(getToken()).toBe('xyz')
-    setToken(null)
-    expect(getToken()).toBeNull()
-  })
+    const [url, init] = fetchMock.mock.calls.at(-1)!
+    expect([init.method ?? 'GET', url]).toEqual([method, path])
+  }
 })

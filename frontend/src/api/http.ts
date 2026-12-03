@@ -24,7 +24,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
 }
 
 /** FastAPI sends Error as --> {"detail": "..."} or at 422 as list from validationerrors. */
-export async function readError(res: Response): Promise<string> {
+async function readError(res: Response): Promise<string> {
   try {
     const body = await res.json()
     if (typeof body?.detail === 'string') return body.detail

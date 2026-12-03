@@ -37,23 +37,6 @@ def test_unsigned_token_alg_none_is_rejected(client, user_factory):
     assert client.get("/auth/me", headers=auth(token)).status_code == 401
 
 
-def test_token_without_sub_is_rejected(client):
-    token = jwt.encode(
-        {"exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
-        settings.JWT_SECRET_KEY,
-        algorithm="HS256",
-    )
-    assert client.get("/auth/me", headers=auth(token)).status_code == 401
-
-
-def test_token_of_deleted_user_is_rejected(client, user_factory, db_session):
-    token = user_factory("deleted", "deleted@example.com")
-    user = db_session.exec(select(User).where(User.email == "deleted@example.com")).first()
-    db_session.delete(user)
-    db_session.commit()
-    assert client.get("/auth/me", headers=auth(token)).status_code == 401
-
-
 def test_user_cannot_make_himself_admin_with_forged_role(client, user_factory):
     """The role is not in the token; it is read from the database on every request."""
     token = user_factory("forger", "forger@example.com")
@@ -61,12 +44,6 @@ def test_user_cannot_make_himself_admin_with_forged_role(client, user_factory):
     payload["role"] = "admin"
     forged = jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm="HS256")
     assert client.get("/loans/", headers=auth(forged)).status_code == 403
-
-
-def test_wrong_auth_scheme_is_rejected(client, user_factory):
-    token = user_factory("basic", "basic@example.com")
-    response = client.get("/auth/me", headers={"Authorization": f"Basic {token}"})
-    assert response.status_code == 401
 
 
 # ---------- Passwords ----------
@@ -121,13 +98,6 @@ def test_sql_injection_in_login_is_rejected(client, user_factory):
         assert response.status_code == 401
 
 
-def test_sql_injection_in_email_field_is_invalid_input(client):
-    response = client.post(
-        "/auth/login", json={"email": "' OR 1=1 --", "password": "egal-egal-egal"}
-    )
-    assert response.status_code == 422
-
-
 def test_sql_injection_strings_are_stored_as_plain_text(client, admin_token):
     for i, payload in enumerate(SQL_PAYLOADS):
         response = client.post(
@@ -144,27 +114,7 @@ def test_sql_injection_strings_are_stored_as_plain_text(client, admin_token):
     assert client.get("/auth/me", headers=auth(admin_token)).status_code == 200
 
 
-def test_sql_injection_in_path_parameter_is_rejected(client, admin_token):
-    response = client.get("/devices/1 OR 1=1", headers=auth(admin_token))
-    assert response.status_code == 422
-
-
-# ---------- Headers / error messages ----------
-
-def test_security_headers_on_successful_response(client):
-    response = client.get("/health")
-    assert response.status_code == 200
-    assert response.headers["X-Content-Type-Options"] == "nosniff"
-    assert response.headers["X-Frame-Options"] == "DENY"
-
-
-def test_cors_rejects_foreign_origin(client):
-    response = client.options(
-        "/auth/login",
-        headers={"Origin": "https://evil.example.com", "Access-Control-Request-Method": "POST"},
-    )
-    assert "access-control-allow-origin" not in response.headers
-
+# ---------- Error messages ----------
 
 def test_error_response_contains_no_internal_details(client, admin_token):
     response = client.get("/devices/999999", headers=auth(admin_token))

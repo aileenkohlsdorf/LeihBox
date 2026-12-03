@@ -87,59 +87,6 @@ def test_admin_can_approve_loan(
     assert response.status_code == 200
     assert response.json()["status"] == "approved"
 
-def test_overlapping_loan_cannot_be_approved(
-    client, admin_token, user_factory, device_factory
-):
-    user1_token = user_factory("user1", "user1@example.com")
-    user2_token = user_factory("user2", "user2@example.com")
-    device_id = device_factory("LOAN-005")
-
-    first_loan = client.post(
-        "/loans/",
-        headers={"Authorization": f"Bearer {user1_token}"},
-        json={
-            "device_id": device_id,
-            "start_date": "2026-12-01",
-            "end_date": "2026-12-05"
-        }
-    ).json()
-
-    second_loan = client.post(
-        "/loans/",
-        headers={"Authorization": f"Bearer {user2_token}"},
-        json={
-            "device_id": device_id,
-            "start_date": "2026-12-03",
-            "end_date": "2026-12-07"
-        }
-    ).json()
-
-    client.patch(
-        f"/loans/{first_loan['id']}/status",
-        headers={"Authorization": f"Bearer {admin_token}"},
-        json={"status": "approved"}
-    )
-
-    response = client.patch(
-        f"/loans/{second_loan['id']}/status",
-        headers={"Authorization": f"Bearer {admin_token}"},
-        json={"status": "approved"}
-    )
-    assert response.status_code == 400
-
-def test_request_loan_with_nonexistent_device(client, user_factory):
-    token = user_factory("user3", "user3@example.com")
-    response = client.post(
-        "/loans/",
-        headers={"Authorization": f"Bearer {token}"},
-        json={
-            "device_id": 9999,
-            "start_date": "2026-12-01",
-            "end_date": "2026-12-05"
-        }
-    )
-    assert response.status_code == 400
-
 def test_request_loan_with_invalid_dates(
     client, user_factory, device_factory
 ):

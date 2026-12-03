@@ -16,7 +16,7 @@ Durchlauf. Die automatischen Tests laufen bei jedem Push in GitHub Actions (`.gi
 | Sicherheit | `backend/tests/test_security*.py` | JWT-Manipulation, SQL-Injection, Argon2, Security-Header, CORS |
 | Frontend | `frontend/tests/*.test.ts` | API-Client, Login-Ablauf, Open-Redirect-Schutz, Datumsfunktionen |
 
-91 Backend-Tests (Abdeckung 95 %, CI bricht unter 80 % ab) und 38 Frontend-Tests.
+67 Backend-Tests (Abdeckung 95 %, CI bricht unter 80 % ab) und 18 Frontend-Tests.
 
 Zusätzlich in der CI: Bandit (Sicherheitsfehler im Python-Code), pip-audit und npm audit
 (bekannte Schwachstellen in Paketen), vue-tsc (Typprüfung).
